@@ -80,6 +80,7 @@ The reader keeps searching with different words until two searches in a row find
 | Hacker News "Who is hiring?" and Y Combinator jobs | Public feed |
 | Remote OK, We Work Remotely, Himalayas, Jobicy, Arbeitnow | Public feeds |
 | Companies on Greenhouse, Lever or Ashby | Public feeds, one company at a time |
+| Small companies that post only on their own site | Web searches that leave out the big job sites |
 | Your saved pages, and everything else | Web search and opening pages |
 
 Sites that need a login or block automated reading are skipped.

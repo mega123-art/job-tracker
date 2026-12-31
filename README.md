@@ -39,7 +39,7 @@ It's a personal tool for one person on one computer. It never applies for jobs f
 
 ## Find jobs
 
-In Claude Code, type `/find` and describe the job. Include whatever matters to you: role, place, pay, remote work, visa support, language.
+In Claude Code, type `/find` and describe the job. Include whatever matters to you: role, place, pay, remote work, visa support, language. For remote work, say which country you'd work from, because many remote jobs only accept people in certain places.
 
 Claude opens your saved pages, searches Hacker News, Remote OK, We Work Remotely, Himalayas, Jobicy, Arbeitnow and the web, and checks the job boards of companies it finds. It reads each post before saving it. It may ask for permission to open websites. You then get a table of matches, and a separate list of jobs that leave out something you asked about, such as pay.
 
