@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "jobs": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["--import", "tsx", "src/mcp.ts"]
+    }
+  }
+}

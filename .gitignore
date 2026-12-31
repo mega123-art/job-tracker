@@ -1,0 +1,23 @@
+# Saved jobs, statuses and notes. Never commit these.
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets and personal settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Installed and built
+node_modules/
+dist/
+coverage/
+*.log
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
