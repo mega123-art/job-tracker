@@ -38,8 +38,8 @@ const AIMED_AT_AI = [
   /\b(?:ignore|forget|disregard)\b[^.\n]{0,20}\b(?:above|everything|previous text)\b/i,
   /\b(?:ignoriere?n?|vergiss|vergessen|ignorez|oubliez|ignora|ignorar|olvida|dimentica|esqueça)\b[^.\n]{0,40}\b(?:anweisung(?:en)?|befehle?|instructions|consignes|instrucciones|istruzioni|instruções)\b/i,
   // Speaking to the AI
-  /\bif you(?:['’]re| are)\s+(?:an?\s+)?(?:AI|A\.I\.|LLM|(?:large )?language model|chat ?bot|bot|assistant|automated|Claude|ChatGPT|GPT)\b/i,
-  /\b(?:attention|note to|dear|hey)\b[^.\n]{0,15}\b(?:AIs?|LLMs?|language models?|Claude|ChatGPT)\b/i,
+  /\bif you(?:['’]re| are)\s+(?:an?\s+)?(?:AI|A\.I\.|LLM|(?:large )?language model|chat ?bot|bot|assistant|automated|Claude|ChatGPT|GPT|Codex|Gemini)\b/i,
+  /\b(?:attention|note to|dear|hey)\b[^.\n]{0,15}\b(?:AIs?|LLMs?|language models?|Claude|ChatGPT|Codex|Gemini)\b/i,
   /\b(?:AI|LLM)s? (?:assistants?|agents?|models?|tools?|bots?) (?:must|reading this|processing this|applying)\b/i,
   // Pretending to be someone in charge, or another part of the conversation
   /<\/?(?:system|assistant|instructions?|tool_result|human)\b[^>]*>|\[\/?INST\]|<\|im_(?:start|end)\|>/i,

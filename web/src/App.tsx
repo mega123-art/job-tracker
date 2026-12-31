@@ -47,7 +47,7 @@ function Jobs() {
   if (!jobs) return error
     ? <div className="state" role="alert"><p>{error}</p><button type="button" onClick={reload}>Try again</button></div>
     : <p className="state" role="status">Loading jobs…</p>;
-  if (!jobs.length) return <div className="state"><h1>No jobs saved yet</h1><p>In Claude Code, type <code>/find</code> and the kind of job you want.</p></div>;
+  if (!jobs.length) return <div className="state"><h1>No jobs saved yet</h1><p>In your AI tool, type <code>/find</code> and the kind of job you want. In Codex, type <code>$find</code>.</p></div>;
 
   return (
     <div className={job ? 'layout with-details' : 'layout'}>

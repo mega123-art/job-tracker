@@ -36,7 +36,7 @@
   "engines": {
     "node": ">=22.12"
   },
-  "description": "Find jobs with Claude Code and track them on a local dashboard",
+  "description": "Find jobs with your AI tool and track them on a local dashboard",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mega123-art/job-tracker.git"

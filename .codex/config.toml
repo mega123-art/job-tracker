@@ -1,0 +1,23 @@
+# Codex reads this file once you trust the folder.
+
+# Open pages live. The default is a stored copy, which can show jobs that have closed.
+web_search = "live"
+
+# The job reader can't be denied file editing on its own, so Codex asks before any edit.
+# To work on the code, start it with: codex --sandbox workspace-write
+sandbox_mode = "read-only"
+
+[mcp_servers.jobs]
+command = "node"
+args = ["--import", "tsx", "src/mcp.ts"]
+default_tools_approval_mode = "approve"
+
+# The job reader can see these three too, but shouldn't use them. Say no if job_reader asks.
+[mcp_servers.jobs.tools.query_jobs]
+approval_mode = "prompt"
+
+[mcp_servers.jobs.tools.update_job]
+approval_mode = "prompt"
+
+[mcp_servers.jobs.tools.pages]
+approval_mode = "prompt"
