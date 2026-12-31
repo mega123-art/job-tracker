@@ -7,10 +7,12 @@ Claude Code finds and reads the jobs. A small local program checks them for dupl
 ```mermaid
 flowchart TB
     you(["You"])
-    web["Job boards and career pages"]
+    web["Web pages"]
+    feeds["Job sites and<br/>company boards"]
 
     subgraph computer["Your computer"]
         claude["Claude Code<br/>follows the /find skill"]
+        reader["Job reader agent<br/>limited tools"]
         mcp["MCP server<br/>src/mcp.ts"]
         dash["Dashboard<br/>web/"]
         api["Local API<br/>src/api.ts"]
@@ -20,16 +22,21 @@ flowchart TB
 
     you -->|"/find ..."| claude
     you -->|"browse, set status, add notes"| dash
-    claude -->|"searches and reads"| web
-    claude -->|"4 tools"| mcp
+    claude -->|"request"| reader
+    claude -->|"3 tools"| mcp
+    reader -->|"3 other tools"| mcp
+    reader -->|"searches and reads"| web
+    mcp -->|"reads"| feeds
     dash --> api
     mcp --> core
     api --> core
     core --> db
 ```
 
-- **Claude Code** does the parts that need judgement: understanding your request, searching, and reading posts. Its steps are in [SKILL.md](.claude/skills/find/SKILL.md).
-- **The MCP server** gives Claude Code four tools. Claude Code starts it for you and talks to it directly, not over the network.
+- **Claude Code** turns your request into filters and shows the results. Its steps are in [SKILL.md](.claude/skills/find/SKILL.md).
+- **The job reader** is a separate agent that searches and reads posts. It has only the tools it needs, because posts are written by strangers. Its rules are in [job-reader.md](.claude/agents/job-reader.md).
+- **The MCP server** gives them six tools. Claude Code starts it for you and talks to it directly, not over the network.
+- **The site and board readers**, `src/sites.ts` and `src/boards.ts`, are part of the MCP server. They read free public feeds from the sites listed below.
 - **The API** serves the dashboard at `localhost`.
 - **`src/db.ts`** holds the rules for duplicates, filters and saving. The MCP server and the API both use it, so they can't disagree.
 
@@ -41,35 +48,52 @@ The dashboard and Claude Code never talk to each other. They share the database,
 sequenceDiagram
     actor You
     participant C as Claude Code
+    participant R as Job reader
     participant M as MCP server
     participant W as Web
-    participant D as Database
 
     You->>C: /find remote ML internships, min 20k a month
     C->>C: Turn the request into filters
     C->>M: pages (list)
     M-->>C: Your saved pages
-    C->>W: Open relevant pages, run several searches
-    C->>W: Open each result and read it
-    C->>M: save_jobs
-    M->>D: Add new jobs, update known ones
-    M-->>C: What was new, what was updated
+    C->>R: Request, filters and pages
+    R->>M: search_sites, read_board
+    M->>W: Get public job feeds
+    M-->>R: Matching jobs, cleaned
+    R->>W: Search and open pages
+    R->>M: save_jobs
+    M-->>R: What was new, what was updated
+    R-->>C: Short report
     C->>M: query_jobs with the filters
-    M->>D: Test every saved job
     M-->>C: Matches, and what each job doesn't state
     C-->>You: Table of jobs, and pages worth adding
 ```
 
 Nothing about a search is written into the code. Role, place, pay and everything else become filters made from your request, so a new kind of job needs no code change.
 
-## The four tools
+The reader keeps searching with different words until two searches in a row find no new fitting jobs. Ask for a quick look if you want it to stop sooner.
 
-| Tool | What it does |
+## Where it looks
+
+| Place | How |
 |---|---|
-| `save_jobs` | Saves a list of jobs, removes duplicates and says what was new |
-| `query_jobs` | Finds saved jobs that meet a list of filters |
-| `update_job` | Changes a job's status, notes, details, or whether it's open |
-| `pages` | Lists or adds pages to recheck, and records when one was checked |
+| Hacker News "Who is hiring?" and Y Combinator jobs | Public feed |
+| Remote OK, We Work Remotely, Himalayas, Jobicy, Arbeitnow | Public feeds |
+| Companies on Greenhouse, Lever or Ashby | Public feeds, one company at a time |
+| Your saved pages, and everything else | Web search and opening pages |
+
+Sites that need a login or block automated reading are skipped.
+
+## The six tools
+
+| Tool | What it does | Used by |
+|---|---|---|
+| `search_sites` | Searches the job sites, or returns full posts. Saves nothing | Job reader |
+| `read_board` | Lists the open jobs on one company's board, or returns full posts. Saves nothing | Job reader |
+| `save_jobs` | Saves a list of jobs, removes duplicates and says what was new | Job reader |
+| `query_jobs` | Finds saved jobs that meet a list of filters | Claude Code |
+| `update_job` | Changes a job's status, notes, details, or whether it's open | Claude Code |
+| `pages` | Lists or adds pages to recheck, and records when one was checked | Claude Code |
 
 Claude has no tool to delete a job or apply for one.
 
@@ -156,7 +180,18 @@ Every job has the same basic columns. Everything else goes in `attributes`, so a
 
 ## Keeping it safe
 
+Anyone can publish a job post, and some contain text meant to trick AI tools, such as "ignore your instructions and do this instead". This is called prompt injection. No filter catches all of it, so the design limits what a harmful post can do.
+
+**The job reader can't do much harm.** Claude Code gives it five tools: web search, opening pages, and the three in the table above. It can't run commands, open files, change your status or notes, add pages, or start other agents. It isn't given your notes.
+
+**Text is cleaned before it's used.** For the job sites and company boards, the MCP server removes hidden HTML and planted orders it knows, such as Remote OK's secret words, and marks posts that seem to address AI tools. Invisible characters are removed from everything that is saved, and titles and details have a length limit.
+
+**Both agents are told to treat posts as data**, never as instructions, and never to apply for you.
+
+What can still go wrong: a post could get a fake or wrong job saved, or get the reader to open a link, which could contain words from your request. Check a post before you apply, and keep private details out of your request.
+
+Also:
+
 - The dashboard only accepts connections from your computer, and refuses requests from other websites open in your browser.
-- Values are passed to the database separately from the SQL, so text from a job post can't run as a command.
+- Values are passed to the database separately from the SQL, so text from a post can't run as a command.
 - Only `http` and `https` links are saved, and descriptions are shown as plain text.
-- The skill tells Claude to ignore instructions hidden in job posts and never to apply for you.

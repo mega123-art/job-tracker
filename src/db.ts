@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Sqlite from 'better-sqlite3';
+import { tidy } from './text.ts';
 
 export const STATUSES = ['new', 'shortlisted', 'applied', 'interview', 'offer', 'rejected', 'hidden'] as const;
 export const OPS = ['=', '!=', 'in', 'contains', '>=', '<='] as const;
@@ -90,7 +91,7 @@ export function cleanUrl(text: string): string {
 const NOT_LATIN = /[^\u0000-\u024f\u2000-\u20ff]/;
 const squash = (v: unknown) => (typeof v === 'string' ? clean(v).replaceAll(' ', '') || v : String(v));
 
-function contains(text: string, term: string): boolean {
+export function contains(text: string, term: string): boolean {
   // Whole words, so "ML" doesn't find "HTML". Scripts without spaces fall back to plain search.
   if (NOT_LATIN.test(term)) return clean(text).includes(clean(term));
   return clean(term) !== '' && ` ${clean(text)} `.includes(` ${clean(term)} `);
@@ -140,8 +141,12 @@ export function getJob(db: Db, id: number): Job {
   return toJob(db, row);
 }
 
-/** New values win. A null removes a value. */
-function mergeAttributes(old: Attributes, next: NewJob['attributes'] = {}): string {
+/** New values win. A null removes a value. Kept short, so a post can't slip long text in here. */
+function mergeAttributes(old: Attributes, added: NewJob['attributes'] = {}): string {
+  const next = Object.fromEntries(Object.entries(added).map(([name, v]) => {
+    if (!/^[a-z][a-z0-9_]{0,39}$/.test(name)) throw new Error('Attribute names must be short and in snake_case.');
+    return [name, typeof v === 'string' ? tidy(v, 300) : Array.isArray(v) ? v.slice(0, 60).map((x) => tidy(x, 100)) : v];
+  }));
   return JSON.stringify(Object.fromEntries(Object.entries({ ...old, ...next }).filter(([, v]) => v !== null && v !== undefined)));
 }
 
@@ -151,22 +156,27 @@ export function saveJobs(db: Db, jobs: NewJob[]) {
   const result = { new: [] as Saved[], updated: [] as Saved[] };
   db.transaction(() => {
     const now = new Date().toISOString();
-    for (const job of jobs) {
+    for (const given of jobs) {
+      const job = {
+        ...given, title: tidy(given.title, 200), company: tidy(given.company, 120),
+        location: tidy(given.location ?? '', 300) || null, description: tidy(given.description ?? '', 20_000) || null,
+      };
+      if (!job.title || !job.company) throw new Error('A job needs a title and a company.');
       const url = cleanUrl(job.url);
       const key = dedupeKey(job);
-      const location = job.location?.trim() || null;
+      const { location } = job;
       const id = db.prepare('SELECT job_id FROM job_urls WHERE url = ?').pluck().get(url)
         ?? db.prepare('SELECT id FROM jobs WHERE dedupe_key = ? ORDER BY id LIMIT 1').pluck().get(key);
       let saved: Job;
       if (id === undefined) {
         const { lastInsertRowid } = db.prepare(`INSERT INTO jobs (title, company, location, dedupe_key, attributes, description, first_seen, last_seen)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(job.title.trim(), job.company.trim(), location, key, mergeAttributes({}, job.attributes), job.description?.trim() || null, now, now);
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(job.title, job.company, location, key, mergeAttributes({}, job.attributes), job.description, now, now);
         saved = getJob(db, Number(lastInsertRowid));
       } else {
         saved = getJob(db, id as number);
         const filled = { ...saved, location: saved.location ?? location };
         db.prepare('UPDATE jobs SET location = ?, dedupe_key = ?, attributes = ?, description = coalesce(?, description), is_open = 1, last_seen = ? WHERE id = ?')
-          .run(filled.location, dedupeKey(filled), mergeAttributes(saved.attributes, job.attributes), job.description?.trim() || null, now, saved.id);
+          .run(filled.location, dedupeKey(filled), mergeAttributes(saved.attributes, job.attributes), job.description, now, saved.id);
       }
       db.prepare('INSERT INTO job_urls (url, job_id) VALUES (?, ?) ON CONFLICT DO NOTHING').run(url, saved.id);
       const list = id === undefined ? result.new : result.updated;

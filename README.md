@@ -41,7 +41,7 @@ It's a personal tool for one person on one computer. It never applies for jobs f
 
 In Claude Code, type `/find` and describe the job. Include whatever matters to you: role, place, pay, remote work, visa support, language.
 
-Claude opens your saved pages, searches the web and reads each post before saving it. It may ask for permission to open websites. You then get a table of matches, and a separate list of jobs that leave out something you asked about, such as pay.
+Claude opens your saved pages, searches Hacker News, Remote OK, We Work Remotely, Himalayas, Jobicy, Arbeitnow and the web, and checks the job boards of companies it finds. It reads each post before saving it. It may ask for permission to open websites. You then get a table of matches, and a separate list of jobs that leave out something you asked about, such as pay.
 
 Running the same search again updates saved jobs instead of adding them twice. Your status and notes are never overwritten.
 
@@ -66,6 +66,7 @@ New results appear when you switch back to the dashboard window.
 
 - **Pay isn't converted** between currencies or between monthly and yearly. Name both in your request, such as "at least €60k a year".
 - **Details can be wrong or out of date.** Claude reads the posts, so check the original before you apply.
+- **Job posts can contain text that tries to trick AI tools.** The part of Claude that reads posts can't run commands or see your files and notes, but it can still save a fake job. See [how it stays safe](HOW_IT_WORKS.md#keeping-it-safe).
 - **Some sites block automated reading** or need a login. Those jobs are skipped.
 
 ## Your data
@@ -93,8 +94,12 @@ Everything you save is in `data/jobs.db` on your computer. The dashboard can onl
 | Path | What it does |
 |---|---|
 | `.claude/skills/find/SKILL.md` | The steps Claude follows for `/find` |
+| `.claude/agents/job-reader.md` | The limited agent that searches and reads posts |
 | `src/db.ts` | Database, duplicate checks and filters |
 | `src/mcp.ts` | The tools Claude Code uses |
+| `src/sites.ts` | Searches Hacker News and other job sites |
+| `src/boards.ts` | Reads company job boards on Greenhouse, Lever and Ashby |
+| `src/text.ts` | Cleans text from job posts |
 | `src/api.ts` | Local API for the dashboard |
 | `web/` | The React dashboard |
 
