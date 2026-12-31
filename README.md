@@ -88,6 +88,8 @@ Everything you save is in `data/jobs.db` on your computer. The dashboard can onl
 
 ## Change the code
 
+[How it works](HOW_IT_WORKS.md) explains the parts, with diagrams.
+
 | Path | What it does |
 |---|---|
 | `.claude/skills/find/SKILL.md` | The steps Claude follows for `/find` |
